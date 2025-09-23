@@ -1,43 +1,96 @@
 package com.example.shoppingcart.controller;
 
+import com.example.shoppingcart.dto.CartItemDto;
 import com.example.shoppingcart.model.CartItem;
 import com.example.shoppingcart.service.CartItemService;
+import com.example.shoppingcart.util.AuthenticationHelper;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/cart-items")
+@CrossOrigin(origins = "*")
 public class CartItemController {
 
-    private final CartItemService cartItemService;
+    @Autowired
+    private CartItemService cartItemService;
 
-    public CartItemController(CartItemService cartItemService) {
-        this.cartItemService = cartItemService;
+    @GetMapping
+    public ResponseEntity<List<CartItem>> getCurrentUserCartItems() {
+        Long userId = AuthenticationHelper.getCurrentUserId();
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        List<CartItem> cartItems = cartItemService.getCartItemsByUserId(userId);
+        return ResponseEntity.ok(cartItems);
     }
 
     @PostMapping
-    public CartItem addCartItem(@RequestBody CartItem cartItem) {
-        return cartItemService.saveCartItem(cartItem);
+    public ResponseEntity<CartItem> addItemToCart(@Valid @RequestBody CartItemDto cartItemDto) {
+        Long userId = AuthenticationHelper.getCurrentUserId();
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        CartItem cartItem = cartItemService.addItemToCart(userId, cartItemDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(cartItem);
     }
 
-    @GetMapping
-    public List<CartItem> getAllCartItems() {
-        return cartItemService.getAllCartItems();
+    @PutMapping("/{itemId}")
+    public ResponseEntity<CartItem> updateCartItem(@PathVariable Long itemId,
+            @Valid @RequestBody CartItemDto cartItemDto) {
+        Long userId = AuthenticationHelper.getCurrentUserId();
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // Verify the cart item belongs to the current user
+        CartItem existingItem = cartItemService.getCartItemById(itemId);
+        if (!existingItem.getCart().getUser().getId().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        CartItem updatedItem = cartItemService.updateCartItem(itemId, cartItemDto);
+        return ResponseEntity.ok(updatedItem);
     }
 
-    @GetMapping("/{id}")
-    public CartItem getCartItemById(@PathVariable Long id) {
-        return cartItemService.getCartItemById(id);
+    @DeleteMapping("/{itemId}")
+    public ResponseEntity<Void> removeItemFromCart(@PathVariable Long itemId) {
+        Long userId = AuthenticationHelper.getCurrentUserId();
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // Verify the cart item belongs to the current user
+        CartItem existingItem = cartItemService.getCartItemById(itemId);
+        if (!existingItem.getCart().getUser().getId().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        cartItemService.removeItemFromCart(itemId);
+        return ResponseEntity.ok().build();
     }
 
-    @PutMapping("/{id}")
-    public CartItem updateCartItem(@PathVariable Long id, @RequestBody CartItem cartItem) {
-        return cartItemService.updateCartItem(id, cartItem);
-    }
+    @GetMapping("/{itemId}")
+    public ResponseEntity<CartItem> getCartItem(@PathVariable Long itemId) {
+        Long userId = AuthenticationHelper.getCurrentUserId();
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
-    @DeleteMapping("/{id}")
-    public void deleteCartItem(@PathVariable Long id) {
-        cartItemService.deleteCartItem(id);
+        CartItem cartItem = cartItemService.getCartItemById(itemId);
+
+        // Verify the cart item belongs to the current user
+        if (!cartItem.getCart().getUser().getId().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.ok(cartItem);
     }
 }

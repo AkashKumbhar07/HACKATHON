@@ -3,6 +3,7 @@ package com.example.shoppingcart.controller;
 import com.example.shoppingcart.model.Product;
 import com.example.shoppingcart.service.ProductService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
