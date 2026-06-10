@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from './AuthContext';
 import {
@@ -25,24 +25,57 @@ export const CartProvider = ({ children }) => {
   const [cartTotal, setCartTotal] = useState(0);
   const [cartCount, setCartCount] = useState(0);
   const { isAuthenticated } = useAuth();
+  const prevAuth = useRef(isAuthenticated);
 
   useEffect(() => {
+    const justLoggedIn = isAuthenticated && !prevAuth.current;
+    prevAuth.current = isAuthenticated;
+
     if (isAuthenticated) {
-      fetchCart();
+      const doSync = async () => {
+        if (justLoggedIn) {
+          const localCart = JSON.parse(localStorage.getItem('cart') || '[]');
+          if (localCart.length > 0) {
+            for (const item of localCart) {
+              if (item.productId) {
+                try { await apiAddToCart(item.productId, item.quantity); } catch { /* skip */ }
+              }
+            }
+            localStorage.removeItem('cart');
+          }
+        }
+        await fetchCart();
+      };
+      doSync();
     } else {
-      // Load cart from localStorage for non-authenticated users
       const localCart = JSON.parse(localStorage.getItem('cart') || '[]');
       setCart(localCart);
       calculateCartTotals(localCart);
     }
   }, [isAuthenticated]);
 
+  const flattenCartItems = (cartData) => {
+    // Backend returns Cart object with cartItems array containing nested product
+    const items = Array.isArray(cartData) ? cartData : (cartData?.cartItems || []);
+    return items.map(item => ({
+      id: item.id,
+      quantity: item.quantity,
+      productId: item.product?.id,
+      name: item.product?.name,
+      price: item.product?.price,
+      description: item.product?.description,
+      imageUrl: item.product?.imageUrl,
+      stock: item.product?.stockQuantity,
+    }));
+  };
+
   const fetchCart = async () => {
     setLoading(true);
     try {
       const response = await getCart();
-      setCart(response.data);
-      calculateCartTotals(response.data);
+      const flatItems = flattenCartItems(response.data);
+      setCart(flatItems);
+      calculateCartTotals(flatItems);
     } catch (error) {
       console.error('Error fetching cart:', error);
       toast.error('Failed to load cart');
@@ -52,7 +85,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const calculateCartTotals = (cartItems) => {
-    const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const total = cartItems.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
     const count = cartItems.reduce((sum, item) => sum + item.quantity, 0);
     setCartTotal(total);
     setCartCount(count);
@@ -61,18 +94,17 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product, quantity = 1) => {
     try {
       if (isAuthenticated) {
-        const response = await apiAddToCart(product.id, quantity);
-        setCart(response.data);
-        calculateCartTotals(response.data);
+        await apiAddToCart(product.id, quantity);
+        await fetchCart();
       } else {
         // Handle local cart for non-authenticated users
         const localCart = [...cart];
-        const existingItem = localCart.find(item => item.id === product.id);
+        const existingItem = localCart.find(item => item.productId === product.id);
         
         if (existingItem) {
           existingItem.quantity += quantity;
         } else {
-          localCart.push({ ...product, quantity });
+          localCart.push({ ...product, productId: product.id, quantity });
         }
         
         setCart(localCart);
@@ -95,9 +127,8 @@ export const CartProvider = ({ children }) => {
       }
 
       if (isAuthenticated) {
-        const response = await apiUpdateCartItem(itemId, quantity);
-        setCart(response.data);
-        calculateCartTotals(response.data);
+        await apiUpdateCartItem(itemId, quantity);
+        await fetchCart();
       } else {
         const localCart = cart.map(item =>
           item.id === itemId ? { ...item, quantity } : item
@@ -118,9 +149,7 @@ export const CartProvider = ({ children }) => {
     try {
       if (isAuthenticated) {
         await apiRemoveFromCart(itemId);
-        const updatedCart = cart.filter(item => item.id !== itemId);
-        setCart(updatedCart);
-        calculateCartTotals(updatedCart);
+        await fetchCart();
       } else {
         const localCart = cart.filter(item => item.id !== itemId);
         setCart(localCart);
@@ -155,13 +184,33 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  const syncCartAfterLogin = async () => {
+    const localCart = JSON.parse(localStorage.getItem('cart') || '[]');
+    if (localCart.length === 0) return;
+    try {
+      for (const item of localCart) {
+        if (item.productId) {
+          try {
+            await apiAddToCart(item.productId, item.quantity);
+          } catch {
+            // skip items that fail
+          }
+        }
+      }
+      localStorage.removeItem('cart');
+      await fetchCart();
+    } catch {
+      // ignore sync errors
+    }
+  };
+
   const getCartItemCount = (productId) => {
-    const item = cart.find(item => item.id === productId);
+    const item = cart.find(item => item.productId === productId);
     return item ? item.quantity : 0;
   };
 
   const isInCart = (productId) => {
-    return cart.some(item => item.id === productId);
+    return cart.some(item => item.productId === productId);
   };
 
   const value = {
@@ -174,6 +223,7 @@ export const CartProvider = ({ children }) => {
     removeFromCart,
     clearCart,
     fetchCart,
+    syncCartAfterLogin,
     getCartItemCount,
     isInCart,
   };

@@ -161,33 +161,25 @@ const OrderHistoryPage = () => {
     setLoading(true);
     try {
       const response = await getOrders({
-        page,
-        status: filterStatus === 'all' ? undefined : filterStatus,
+        page: page - 1,
+        size: 10,
       });
-      // Mock data for demonstration
-      const mockOrders = [
-        {
-          id: 'ORD001',
-          date: new Date().toISOString(),
-          status: 'Delivered',
-          total: 299.99,
-          items: [
-            { id: 1, name: 'Product 1', quantity: 2, price: 99.99, imageUrl: 'https://via.placeholder.com/50' },
-            { id: 2, name: 'Product 2', quantity: 1, price: 100.01, imageUrl: 'https://via.placeholder.com/50' },
-          ],
-        },
-        {
-          id: 'ORD002',
-          date: new Date().toISOString(),
-          status: 'Pending',
-          total: 149.99,
-          items: [
-            { id: 3, name: 'Product 3', quantity: 1, price: 149.99, imageUrl: 'https://via.placeholder.com/50' },
-          ],
-        },
-      ];
-      setOrders(mockOrders);
-      setTotalPages(1);
+      const data = response.data;
+      const mappedOrders = (data.content || []).map(order => ({
+        id: order.id,
+        date: order.orderDate,
+        status: order.status || 'PENDING',
+        total: order.total,
+        items: (order.items || []).map(item => ({
+          id: item.id,
+          name: item.product?.name || 'Product',
+          price: item.price || 0,
+          quantity: item.quantity || 0,
+          imageUrl: item.product?.imageUrl || '',
+        })),
+      }));
+      setOrders(mappedOrders);
+      setTotalPages(data.totalPages || 1);
     } catch (error) {
       toast.error('Failed to fetch orders');
     }

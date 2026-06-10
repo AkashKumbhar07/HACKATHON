@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Container,
   Grid,
@@ -37,13 +38,16 @@ const CartPage = () => {
   const finalTotal = cartTotal + shippingCost + tax - discount;
 
   const handleApplyCoupon = () => {
-    // Mock coupon validation
-    if (couponCode.toUpperCase() === 'SAVE10') {
+    const code = couponCode.toUpperCase();
+    if (code === 'SAVE10') {
       setDiscount(cartTotal * 0.1);
-    } else if (couponCode.toUpperCase() === 'SAVE20') {
+      toast.success('Coupon applied! 10% off');
+    } else if (code === 'SAVE20') {
       setDiscount(cartTotal * 0.2);
-    } else {
+      toast.success('Coupon applied! 20% off');
+    } else if (code) {
       setDiscount(0);
+      toast.error('Invalid coupon code');
     }
   };
 

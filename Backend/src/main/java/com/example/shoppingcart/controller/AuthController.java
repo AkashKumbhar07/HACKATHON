@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     @Autowired
@@ -64,6 +63,13 @@ public class AuthController {
             if (userService.existsByEmail(userDto.getEmail())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(new AuthResponse("Email already exists"));
+            }
+
+            // Validate seller registration
+            if ("SELLER".equals(userDto.getRole())
+                    && (userDto.getStoreName() == null || userDto.getStoreName().isEmpty())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(new AuthResponse("Store name is required for seller registration"));
             }
 
             // Create new user

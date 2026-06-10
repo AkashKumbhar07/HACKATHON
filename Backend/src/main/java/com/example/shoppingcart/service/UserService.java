@@ -1,6 +1,7 @@
 package com.example.shoppingcart.service;
 
 import com.example.shoppingcart.dto.UserDto;
+import com.example.shoppingcart.model.Role;
 import com.example.shoppingcart.model.User;
 import com.example.shoppingcart.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,10 +36,22 @@ public class UserService implements UserDetailsService {
         User user = new User();
         user.setFirstName(userDto.getFirstName());
         user.setLastName(userDto.getLastName());
-        user.setUsername(userDto.getUsername());
+        user.setUsername(userDto.getEmail().split("@")[0]);
         user.setEmail(userDto.getEmail());
         user.setPassword(passwordEncoder.encode(userDto.getPassword()));
         user.setPhoneNumber(userDto.getPhoneNumber());
+        user.setAddress(userDto.getAddress());
+        user.setCity(userDto.getCity());
+        user.setCountry(userDto.getCountry());
+
+        String roleStr = userDto.getRole();
+        if ("SELLER".equals(roleStr)) {
+            user.setRole(Role.SELLER);
+            user.setStoreName(userDto.getStoreName());
+            user.setStoreDescription(userDto.getStoreDescription());
+        } else {
+            user.setRole(Role.BUYER);
+        }
 
         return userRepository.save(user);
     }
@@ -79,6 +92,15 @@ public class UserService implements UserDetailsService {
         if (userDto.getPhoneNumber() != null) {
             user.setPhoneNumber(userDto.getPhoneNumber());
         }
+        if (userDto.getAddress() != null) {
+            user.setAddress(userDto.getAddress());
+        }
+        if (userDto.getCity() != null) {
+            user.setCity(userDto.getCity());
+        }
+        if (userDto.getCountry() != null) {
+            user.setCountry(userDto.getCountry());
+        }
 
         return userRepository.save(user);
     }
@@ -86,5 +108,17 @@ public class UserService implements UserDetailsService {
     public void deleteUser(Long id) {
         User user = findById(id);
         userRepository.delete(user);
+    }
+
+    public long countByRole(Role role) {
+        return userRepository.findAll().stream()
+                .filter(u -> u.getRole() == role)
+                .count();
+    }
+
+    public List<User> getUsersByRole(Role role) {
+        return userRepository.findAll().stream()
+                .filter(u -> u.getRole() == role)
+                .collect(java.util.stream.Collectors.toList());
     }
 }

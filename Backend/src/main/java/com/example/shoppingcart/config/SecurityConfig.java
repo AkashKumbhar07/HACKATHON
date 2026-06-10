@@ -9,6 +9,7 @@ import com.example.shoppingcart.security.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -57,11 +58,26 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        return http.csrf(AbstractHttpConfigurer::disable)
+        return http.cors(cors -> {
+        }).csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/products/public/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+
+                        // Admin-only endpoints
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // Seller endpoints (sellers + admins)
+                        .requestMatchers("/api/seller/**").hasAnyRole("SELLER", "ADMIN")
+
+                        // Buyer endpoints (any authenticated user)
+                        .requestMatchers("/api/buyer/**").authenticated()
+
+                        // Product mutations — sellers and admins
+                        .requestMatchers(HttpMethod.POST, "/api/products/**").hasAnyRole("SELLER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/products/**").hasAnyRole("SELLER", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAnyRole("SELLER", "ADMIN")
 
                         // Protected endpoints
                         .requestMatchers("/api/users/**").authenticated()
@@ -69,7 +85,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/cart-items/**").authenticated()
                         .requestMatchers("/api/orders/**").authenticated()
                         .requestMatchers("/api/payments/**").authenticated()
-                        .requestMatchers("/api/products/**").authenticated()
 
                         // Any other request needs authentication
                         .anyRequest().authenticated())

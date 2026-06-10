@@ -1,5 +1,5 @@
 // config/BeanConfig.java
-package main.java.com.example.shoppingcart.config;
+package com.example.shoppingcart.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;

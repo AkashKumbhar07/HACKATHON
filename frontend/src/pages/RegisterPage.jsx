@@ -30,6 +30,7 @@ import {
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 
 const RegisterPage = () => {
   const { register } = useAuth();
@@ -46,7 +47,11 @@ const RegisterPage = () => {
     phone: '',
   });
 
-  const steps = ['Basic Info', 'Contact', 'Password'];
+  const [isSeller, setIsSeller] = useState(false);
+  const [storeName, setStoreName] = useState('');
+  const [storeDescription, setStoreDescription] = useState('');
+
+  const steps = ['Basic Info', 'Contact', 'Password', 'Store Details'];
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -89,6 +94,12 @@ const RegisterPage = () => {
           return false;
         }
         break;
+      case 3:
+        if (isSeller && !storeName.trim()) {
+          setError('Store name is required to register as a seller');
+          return false;
+        }
+        break;
       default:
         break;
     }
@@ -97,7 +108,12 @@ const RegisterPage = () => {
 
   const handleNext = () => {
     if (validateStep()) {
-      setActiveStep((prevStep) => prevStep + 1);
+      const nextStep = activeStep + 1;
+      if (nextStep === 3 && !isSeller) {
+        setActiveStep(nextStep + 1);
+      } else {
+        setActiveStep(nextStep);
+      }
     }
   };
 
@@ -112,11 +128,19 @@ const RegisterPage = () => {
     setLoading(true);
     setError('');
 
+    const nameParts = formData.name.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || firstName;
+
     const result = await register({
-      name: formData.name,
+      firstName,
+      lastName,
       email: formData.email,
       password: formData.password,
-      phone: formData.phone,
+      phoneNumber: formData.phone,
+      role: isSeller ? 'SELLER' : 'BUYER',
+      storeName: isSeller ? storeName : undefined,
+      storeDescription: isSeller ? storeDescription : undefined,
     });
 
     if (!result.success) {
@@ -171,24 +195,41 @@ const RegisterPage = () => {
         );
       case 1:
         return (
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            id="phone"
-            label="Phone Number"
-            name="phone"
-            autoComplete="tel"
-            value={formData.phone}
-            onChange={handleChange}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <PhoneIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
-          />
+          <>
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              id="phone"
+              label="Phone Number"
+              name="phone"
+              autoComplete="tel"
+              value={formData.phone}
+              onChange={handleChange}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <PhoneIcon color="action" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isSeller}
+                  onChange={(e) => setIsSeller(e.target.checked)}
+                  color="primary"
+                />
+              }
+              label={
+                <Typography variant="body2">
+                  Register as a Seller — I want to sell products on the marketplace
+                </Typography>
+              }
+              sx={{ mt: 2 }}
+            />
+          </>
         );
       case 2:
         return (
@@ -257,6 +298,33 @@ const RegisterPage = () => {
                 </Typography>
               }
               sx={{ mt: 2 }}
+            />
+          </>
+        );
+      case 3:
+        return (
+          <>
+            <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+              Store Details
+            </Typography>
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              label="Store Name"
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+              placeholder="My Awesome Store"
+            />
+            <TextField
+              margin="normal"
+              fullWidth
+              label="Store Description"
+              value={storeDescription}
+              onChange={(e) => setStoreDescription(e.target.value)}
+              placeholder="Tell buyers about your store..."
+              multiline
+              rows={3}
             />
           </>
         );
@@ -336,7 +404,7 @@ const RegisterPage = () => {
                 fullWidth
                 variant="outlined"
                 startIcon={<GoogleIcon />}
-                onClick={() => console.log('Google signup')}
+                onClick={() => toast.success('Google signup coming soon!')}
               >
                 Google
               </Button>
@@ -344,7 +412,7 @@ const RegisterPage = () => {
                 fullWidth
                 variant="outlined"
                 startIcon={<FacebookIcon />}
-                onClick={() => console.log('Facebook signup')}
+                onClick={() => toast.success('Facebook signup coming soon!')}
               >
                 Facebook
               </Button>

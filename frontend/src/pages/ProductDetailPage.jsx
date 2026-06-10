@@ -40,8 +40,10 @@ import 'swiper/css/free-mode';
 import 'swiper/css/navigation';
 import 'swiper/css/thumbs';
 import { useCart } from '../context/CartContext';
+import ProductImage from '../components/ProductImage';
 import { useAuth } from '../context/AuthContext';
-import { getProduct } from '../services/api';
+import toast from 'react-hot-toast';
+import { getProduct, getProducts } from '../services/api';
 import ProductCard from '../components/ProductCard';
 
 const ProductDetailPage = () => {
@@ -57,10 +59,21 @@ const ProductDetailPage = () => {
   const [tabValue, setTabValue] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [thumbsSwiper, setThumbsSwiper] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
 
   useEffect(() => {
     fetchProduct();
   }, [id]);
+
+  useEffect(() => {
+    if (product) {
+      fetchRelatedProducts();
+    }
+  }, [product]);
 
   const fetchProduct = async () => {
     setLoading(true);
@@ -71,6 +84,19 @@ const ProductDetailPage = () => {
       console.error('Error fetching product:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRelatedProducts = async () => {
+    setRelatedLoading(true);
+    try {
+      const response = await getProducts({ size: 4 });
+      const allProducts = response.data.content || response.data;
+      setRelatedProducts(allProducts.filter(p => p.id !== product.id).slice(0, 4));
+    } catch (error) {
+      console.error('Error fetching related products:', error);
+    } finally {
+      setRelatedLoading(false);
     }
   };
 
@@ -161,10 +187,10 @@ const ProductDetailPage = () => {
             >
               {images.map((image, index) => (
                 <SwiperSlide key={index}>
-                  <img
+                  <ProductImage
                     src={image}
                     alt={`${product.name} ${index + 1}`}
-                    style={{ width: '100%', height: 'auto', display: 'block' }}
+                    sx={{ width: '100%', height: 400 }}
                   />
                 </SwiperSlide>
               ))}
@@ -179,10 +205,10 @@ const ProductDetailPage = () => {
             >
               {images.map((image, index) => (
                 <SwiperSlide key={index} style={{ cursor: 'pointer' }}>
-                  <img
+                  <ProductImage
                     src={image}
                     alt={`Thumb ${index + 1}`}
-                    style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 4 }}
+                    sx={{ width: '100%', height: 80, borderRadius: 1 }}
                   />
                 </SwiperSlide>
               ))}
@@ -198,8 +224,8 @@ const ProductDetailPage = () => {
             transition={{ duration: 0.5 }}
           >
             <Box sx={{ mb: 2 }}>
-              {product.category && (
-                <Chip label={product.category} size="small" sx={{ mr: 1 }} />
+              {product.category?.name && (
+                <Chip label={product.category.name} size="small" sx={{ mr: 1 }} />
               )}
               {product.isNew && (
                 <Chip label="New" color="secondary" size="small" sx={{ mr: 1 }} />
@@ -413,9 +439,44 @@ const ProductDetailPage = () => {
             <Typography variant="h6" gutterBottom>
               Customer Reviews
             </Typography>
-            <Alert severity="info">
-              Reviews feature coming soon!
-            </Alert>
+            {reviews.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                No reviews yet. Be the first to review!
+              </Typography>
+            ) : (
+              reviews.map((r, i) => (
+                <Box key={i} sx={{ mb: 2, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+                  <Rating value={r.rating} readOnly size="small" />
+                  <Typography variant="body2">{r.text}</Typography>
+                </Box>
+              ))
+            )}
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="subtitle1" gutterBottom>Write a Review</Typography>
+            <Rating value={reviewRating} onChange={(_, v) => setReviewRating(v)} sx={{ mb: 1 }} />
+            <TextField
+              fullWidth
+              multiline
+              rows={3}
+              placeholder="Share your thoughts about this product..."
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              sx={{ mb: 1 }}
+            />
+            <Button
+              variant="contained"
+              disabled={!reviewText.trim()}
+              onClick={() => {
+                if (reviewText.trim()) {
+                  setReviews([...reviews, { rating: reviewRating, text: reviewText.trim() }]);
+                  setReviewText('');
+                  setReviewRating(5);
+                  toast.success('Review submitted!');
+                }
+              }}
+            >
+              Submit Review
+            </Button>
           </Box>
         )}
       </Paper>
@@ -426,11 +487,17 @@ const ProductDetailPage = () => {
           Related Products
         </Typography>
         <Grid container spacing={3}>
-          {[1, 2, 3, 4].map((item) => (
-            <Grid item xs={12} sm={6} md={3} key={item}>
-              <ProductCard loading />
-            </Grid>
-          ))}
+          {relatedLoading
+            ? [1, 2, 3, 4].map((item) => (
+                <Grid item xs={12} sm={6} md={3} key={item}>
+                  <ProductCard loading />
+                </Grid>
+              ))
+            : relatedProducts.map((product) => (
+                <Grid item xs={12} sm={6} md={3} key={product.id}>
+                  <ProductCard product={product} />
+                </Grid>
+              ))}
         </Grid>
       </Box>
     </Container>

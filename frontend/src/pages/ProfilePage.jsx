@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Container,
   Paper,
@@ -17,6 +18,10 @@ import {
   ListItemText,
   Alert,
   CircularProgress,
+  Chip,
+  Card,
+  CardContent,
+  CardActions,
 } from '@mui/material';
 import {
   Person as PersonIcon,
@@ -30,21 +35,33 @@ import {
   ShoppingBag as OrdersIcon,
   Favorite as FavoriteIcon,
   CreditCard as PaymentIcon,
+  FavoriteBorder as FavoriteBorderIcon,
+  Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { updateProfile } from '../services/api';
+import { updateProfile, getOrders } from '../services/api';
 import toast from 'react-hot-toast';
 
 const ProfilePage = () => {
   const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
   const [tabValue, setTabValue] = useState(0);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const displayName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '';
+
+  const [passwordData, setPasswordData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [wishlist, setWishlist] = useState([]);
+
   const [profileData, setProfileData] = useState({
-    name: user?.name || '',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
     email: user?.email || '',
-    phone: user?.phone || '',
+    phoneNumber: user?.phoneNumber || '',
     address: user?.address || '',
     city: user?.city || '',
     country: user?.country || '',
@@ -54,12 +71,35 @@ const ProfilePage = () => {
     setEditing(true);
   };
 
+  useEffect(() => {
+    if (tabValue === 2) {
+      (async () => {
+        setOrdersLoading(true);
+        try {
+          const response = await getOrders({ page: 0, size: 20 });
+          const data = response.data;
+          setOrders((data.content || []).map(o => ({
+            id: o.id,
+            date: o.orderDate,
+            status: o.status || 'PENDING',
+            total: o.total,
+          })));
+        } catch {
+          // ignore
+        } finally {
+          setOrdersLoading(false);
+        }
+      })();
+    }
+  }, [tabValue]);
+
   const handleCancel = () => {
     setEditing(false);
     setProfileData({
-      name: user?.name || '',
+      firstName: user?.firstName || '',
+      lastName: user?.lastName || '',
       email: user?.email || '',
-      phone: user?.phone || '',
+      phoneNumber: user?.phoneNumber || '',
       address: user?.address || '',
       city: user?.city || '',
       country: user?.country || '',
@@ -69,7 +109,15 @@ const ProfilePage = () => {
   const handleSave = async () => {
     setLoading(true);
     try {
-      const response = await updateProfile(profileData);
+      const response = await updateProfile(user.id, {
+        firstName: profileData.firstName,
+        lastName: profileData.lastName,
+        email: profileData.email,
+        phoneNumber: profileData.phoneNumber,
+        address: profileData.address,
+        city: profileData.city,
+        country: profileData.country,
+      });
       updateUser(response.data);
       setEditing(false);
       toast.success('Profile updated successfully!');
@@ -104,10 +152,10 @@ const ProfilePage = () => {
                 fontSize: '3rem',
               }}
             >
-              {user?.name?.charAt(0).toUpperCase()}
+              {displayName.charAt(0).toUpperCase()}
             </Avatar>
             <Typography variant="h6" gutterBottom>
-              {user?.name}
+              {displayName}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {user?.email}
@@ -193,9 +241,22 @@ const ProfilePage = () => {
                     <Grid item xs={12} sm={6}>
                       <TextField
                         fullWidth
-                        label="Full Name"
-                        name="name"
-                        value={profileData.name}
+                        label="First Name"
+                        name="firstName"
+                        value={profileData.firstName}
+                        onChange={handleChange}
+                        disabled={!editing}
+                        InputProps={{
+                          startAdornment: <PersonIcon sx={{ mr: 1, color: 'action.active' }} />,
+                        }}
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        label="Last Name"
+                        name="lastName"
+                        value={profileData.lastName}
                         onChange={handleChange}
                         disabled={!editing}
                         InputProps={{
@@ -220,8 +281,8 @@ const ProfilePage = () => {
                       <TextField
                         fullWidth
                         label="Phone"
-                        name="phone"
-                        value={profileData.phone}
+                        name="phoneNumber"
+                        value={profileData.phoneNumber}
                         onChange={handleChange}
                         disabled={!editing}
                         InputProps={{
@@ -276,9 +337,63 @@ const ProfilePage = () => {
                   <Alert severity="info" sx={{ mb: 2 }}>
                     Keep your account secure by regularly updating your password.
                   </Alert>
-                  <Button variant="contained">
-                    Change Password
-                  </Button>
+                  <Grid container spacing={2} maxWidth={400}>
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="Current Password"
+                        type="password"
+                        value={passwordData.currentPassword}
+                        onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
+                      />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="New Password"
+                        type="password"
+                        value={passwordData.newPassword}
+                        onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                      />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="Confirm New Password"
+                        type="password"
+                        value={passwordData.confirmPassword}
+                        onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                      />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Button
+                        variant="contained"
+                        disabled={passwordLoading}
+                        onClick={async () => {
+                          if (passwordData.newPassword !== passwordData.confirmPassword) {
+                            toast.error('Passwords do not match');
+                            return;
+                          }
+                          if (passwordData.newPassword.length < 6) {
+                            toast.error('Password must be at least 6 characters');
+                            return;
+                          }
+                          setPasswordLoading(true);
+                          try {
+                            await updateProfile(user.id, { password: passwordData.newPassword });
+                            toast.success('Password updated successfully');
+                            setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                          } catch {
+                            toast.error('Failed to update password');
+                          } finally {
+                            setPasswordLoading(false);
+                          }
+                        }}
+                      >
+                        {passwordLoading ? <CircularProgress size={24} /> : 'Update Password'}
+                      </Button>
+                    </Grid>
+                  </Grid>
                 </Box>
               )}
 
@@ -287,9 +402,32 @@ const ProfilePage = () => {
                   <Typography variant="h6" gutterBottom>
                     Order History
                   </Typography>
-                  <Alert severity="info">
-                    You haven't placed any orders yet.
-                  </Alert>
+                  {ordersLoading ? (
+                    <CircularProgress />
+                  ) : orders.length === 0 ? (
+                    <Alert severity="info">You haven't placed any orders yet.</Alert>
+                  ) : (
+                    orders.map((order) => (
+                      <Card key={order.id} sx={{ mb: 2 }}>
+                        <CardContent>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Typography variant="subtitle1" fontWeight={600}>
+                              Order #{order.id}
+                            </Typography>
+                            <Chip label={order.status} size="small" color={order.status === 'CANCELLED' ? 'error' : 'primary'} />
+                          </Box>
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(order.date).toLocaleDateString()} — ${order.total?.toFixed(2)}
+                          </Typography>
+                        </CardContent>
+                        <CardActions>
+                          <Button size="small" onClick={() => navigate(`/order/${order.id}`)}>
+                            View Details
+                          </Button>
+                        </CardActions>
+                      </Card>
+                    ))
+                  )}
                 </Box>
               )}
 
@@ -298,9 +436,20 @@ const ProfilePage = () => {
                   <Typography variant="h6" gutterBottom>
                     My Wishlist
                   </Typography>
-                  <Alert severity="info">
-                    Your wishlist is empty.
-                  </Alert>
+                  {wishlist.length === 0 ? (
+                    <Alert severity="info">Your wishlist is empty.</Alert>
+                  ) : (
+                    <List>
+                      {wishlist.map((item, i) => (
+                        <ListItem key={i} divider>
+                          <ListItemText primary={item.name || `Item ${i + 1}`} />
+                          <Button size="small" color="error" onClick={() => setWishlist(wishlist.filter((_, j) => j !== i))}>
+                            Remove
+                          </Button>
+                        </ListItem>
+                      ))}
+                    </List>
+                  )}
                 </Box>
               )}
             </Paper>

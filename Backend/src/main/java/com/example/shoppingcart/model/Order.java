@@ -3,6 +3,7 @@ package com.example.shoppingcart.model;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.Date;
+import java.util.List;
 
 @Entity
 @Data
@@ -21,6 +22,11 @@ public class Order {
 
     private Date orderDate;
     private double total;
+    private String status;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @ToString.Exclude
+    private List<OrderItem> items;
 
     // Getters and Setters
     public Long getId() {
@@ -43,6 +49,18 @@ public class Order {
     }
     public void setTotal(double total) {
         this.total = total;
+    }
+    public String getStatus() {
+        return status;
+    }
+    public void setStatus(String status) {
+        this.status = status;
+    }
+    public List<OrderItem> getItems() {
+        return items;
+    }
+    public void setItems(List<OrderItem> items) {
+        this.items = items;
     }
 
 }

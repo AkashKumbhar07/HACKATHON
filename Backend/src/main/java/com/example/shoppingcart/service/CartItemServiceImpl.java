@@ -41,10 +41,17 @@ public class CartItemServiceImpl implements CartItemService {
                 .filter(item -> item.getProduct().getId().equals(cartItemDto.getProductId()))
                 .findFirst();
 
+        int totalRequested = existingItem.map(item -> item.getQuantity() + cartItemDto.getQuantity())
+                .orElse(cartItemDto.getQuantity());
+
+        if (product.getStockQuantity() != null && totalRequested > product.getStockQuantity()) {
+            throw new RuntimeException("Insufficient stock. Available: " + product.getStockQuantity());
+        }
+
         if (existingItem.isPresent()) {
             // Update quantity if item exists
             CartItem item = existingItem.get();
-            item.setQuantity(item.getQuantity() + cartItemDto.getQuantity());
+            item.setQuantity(totalRequested);
             return cartItemRepository.save(item);
         } else {
             // Create new cart item
@@ -60,6 +67,11 @@ public class CartItemServiceImpl implements CartItemService {
     public CartItem updateCartItem(Long itemId, CartItemDto cartItemDto) {
         CartItem cartItem = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found with id: " + itemId));
+
+        if (cartItem.getProduct().getStockQuantity() != null &&
+                cartItemDto.getQuantity() > cartItem.getProduct().getStockQuantity()) {
+            throw new RuntimeException("Insufficient stock. Available: " + cartItem.getProduct().getStockQuantity());
+        }
 
         cartItem.setQuantity(cartItemDto.getQuantity());
         return cartItemRepository.save(cartItem);

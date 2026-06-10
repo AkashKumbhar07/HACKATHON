@@ -59,12 +59,11 @@ const HomePage = () => {
     setLoading(true);
     try {
       const response = await getProducts({
-        page,
-        limit: 12,
-        ...filters,
+        page: page - 1,
+        size: 12,
       });
-      setProducts(response.data.products);
-      setTotalPages(response.data.totalPages);
+      setProducts(response.data.content);
+      setTotalPages(response.data.totalPages || 1);
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
@@ -101,8 +100,8 @@ const HomePage = () => {
         >
           <MenuItem value="">All Categories</MenuItem>
           {categories.map((cat) => (
-            <MenuItem key={cat.id} value={cat.id}>
-              {cat.name}
+            <MenuItem key={cat.id || cat} value={cat.name || cat}>
+              {cat.name || cat}
             </MenuItem>
           ))}
         </Select>
@@ -212,7 +211,7 @@ const HomePage = () => {
   return (
     <>
       <HeroSection />
-      <CategorySection categories={categories} />
+      <CategorySection />
       
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <motion.div

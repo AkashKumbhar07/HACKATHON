@@ -41,11 +41,18 @@ export const AuthProvider = ({ children }) => {
   const login = async (credentials) => {
     try {
       const response = await apiLogin(credentials);
-      const { token, user } = response.data;
+      const { token, userId, email } = response.data;
       
       localStorage.setItem('token', token);
-      setUser(user);
       setIsAuthenticated(true);
+      
+      // Fetch full user profile
+      try {
+        const profileResponse = await getProfile();
+        setUser(profileResponse.data);
+      } catch {
+        setUser({ id: userId, email });
+      }
       
       toast.success('Login successful!');
       navigate('/');
@@ -60,11 +67,18 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       const response = await apiRegister(userData);
-      const { token, user } = response.data;
+      const { token, userId, email } = response.data;
       
       localStorage.setItem('token', token);
-      setUser(user);
       setIsAuthenticated(true);
+      
+      // Fetch full user profile
+      try {
+        const profileResponse = await getProfile();
+        setUser(profileResponse.data);
+      } catch {
+        setUser({ id: userId, email });
+      }
       
       toast.success('Registration successful!');
       navigate('/');

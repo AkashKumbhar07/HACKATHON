@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Box,
@@ -24,9 +24,19 @@ import {
   Phone as PhoneIcon,
   LocationOn as LocationIcon,
 } from '@mui/icons-material';
+import toast from 'react-hot-toast';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const [email, setEmail] = useState('');
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    if (email) {
+      toast.success('Subscribed to newsletter!');
+      setEmail('');
+    }
+  };
 
   const footerLinks = {
     company: [
@@ -91,10 +101,11 @@ const Footer = () => {
             <Grid item xs={12} md={6}>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <TextField
-                  fullWidth
                   placeholder="Enter your email"
                   variant="outlined"
                   size="small"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   sx={{
                     backgroundColor: 'white',
                     borderRadius: 1,
@@ -108,6 +119,7 @@ const Footer = () => {
                 <Button
                   variant="contained"
                   endIcon={<SendIcon />}
+                  onClick={handleSubscribe}
                   sx={{
                     backgroundColor: 'white',
                     color: 'primary.main',

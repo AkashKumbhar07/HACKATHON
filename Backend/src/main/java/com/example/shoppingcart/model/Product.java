@@ -23,15 +23,26 @@ public class Product {
 
     private Integer stockQuantity;
 
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    @ManyToOne
+    @JoinColumn(name = "seller_id")
+    private User seller;
+
     public Product() {
     }
 
-    public Product(String name, String description, BigDecimal price, String imageUrl, Integer stockQuantity) {
+    public Product(String name, String description, BigDecimal price, String imageUrl, Integer stockQuantity,
+            Category category, User seller) {
         this.name = name;
         this.description = description;
         this.price = price;
         this.imageUrl = imageUrl;
         this.stockQuantity = stockQuantity;
+        this.category = category;
+        this.seller = seller;
     }
 
     public Long getId() {
@@ -80,5 +91,21 @@ public class Product {
 
     public void setStockQuantity(Integer stockQuantity) {
         this.stockQuantity = stockQuantity;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
+    }
+
+    public User getSeller() {
+        return seller;
+    }
+
+    public void setSeller(User seller) {
+        this.seller = seller;
     }
 }

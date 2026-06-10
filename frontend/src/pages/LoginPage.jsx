@@ -23,6 +23,7 @@ import {
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -146,7 +147,7 @@ const LoginPage = () => {
                   fullWidth
                   variant="outlined"
                   startIcon={<GoogleIcon />}
-                  onClick={() => console.log('Google login')}
+                  onClick={() => toast.success('Google login coming soon!')}
                 >
                   Google
                 </Button>
@@ -154,7 +155,7 @@ const LoginPage = () => {
                   fullWidth
                   variant="outlined"
                   startIcon={<FacebookIcon />}
-                  onClick={() => console.log('Facebook login')}
+                  onClick={() => toast.success('Facebook login coming soon!')}
                 >
                   Facebook
                 </Button>

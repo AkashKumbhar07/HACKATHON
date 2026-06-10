@@ -16,6 +16,7 @@ import {
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useCart } from '../context/CartContext';
+import ProductImage from './ProductImage';
 
 const CartItem = ({ item }) => {
   const { updateCartItem, removeFromCart } = useCart();
@@ -45,11 +46,10 @@ const CartItem = ({ item }) => {
           '&:hover': { boxShadow: 3 },
         }}
       >
-        <CardMedia
-          component="img"
-          sx={{ width: 120, height: 120, objectFit: 'cover' }}
-          image={item.imageUrl || '/placeholder-product.jpg'}
+        <ProductImage
+          src={item.imageUrl}
           alt={item.name}
+          sx={{ width: 120, height: 120 }}
         />
         
         <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

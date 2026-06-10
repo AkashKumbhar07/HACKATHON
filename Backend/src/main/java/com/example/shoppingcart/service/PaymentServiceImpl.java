@@ -1,5 +1,6 @@
 package com.example.shoppingcart.service;
 
+import com.example.shoppingcart.exception.ResourceNotFoundException;
 import com.example.shoppingcart.model.Payment;
 import com.example.shoppingcart.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Payment getPaymentById(Long id) {
-        return paymentRepository.findById(id).orElse(null);
+        return paymentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found with id: " + id));
     }
 
     @Override
@@ -31,13 +33,11 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Payment updatePayment(Long id, Payment payment) {
-        Payment existing = paymentRepository.findById(id).orElse(null);
-        if (existing != null) {
-            existing.setAmount(payment.getAmount());
-            existing.setPaymentDate(payment.getPaymentDate());
-            return paymentRepository.save(existing);
-        }
-        return null;
+        Payment existing = paymentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found with id: " + id));
+        existing.setAmount(payment.getAmount());
+        existing.setPaymentDate(payment.getPaymentDate());
+        return paymentRepository.save(existing);
     }
 
     @Override

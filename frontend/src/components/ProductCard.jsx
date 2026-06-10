@@ -21,6 +21,7 @@ import {
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useCart } from '../context/CartContext';
+import ProductImage from './ProductImage';
 import { useAuth } from '../context/AuthContext';
 
 const ProductCard = ({ product, loading = false }) => {
@@ -100,33 +101,13 @@ const ProductCard = ({ product, loading = false }) => {
         )}
 
         <Box sx={{ position: 'relative', paddingTop: '75%' }}>
-          <CardMedia
-            component="img"
-            image={product.imageUrl || '/placeholder-product.jpg'}
-            alt={product.name}
-            onLoad={() => setImageLoading(false)}
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: imageLoading ? 'none' : 'block',
-            }}
-          />
-          {imageLoading && (
-            <Skeleton
-              variant="rectangular"
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-              }}
+          <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>
+            <ProductImage
+              src={product.imageUrl}
+              alt={product.name}
+              sx={{ width: '100%', height: '100%' }}
             />
-          )}
+          </Box>
           
           <Box
             className="product-overlay"

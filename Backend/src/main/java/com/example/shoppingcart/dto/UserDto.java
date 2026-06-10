@@ -25,6 +25,18 @@ public class UserDto {
 
     private String phoneNumber;
 
+    private String address;
+
+    private String city;
+
+    private String country;
+
+    private String role;
+
+    private String storeName;
+
+    private String storeDescription;
+
     public UserDto() {
     }
 
@@ -35,6 +47,7 @@ public class UserDto {
         this.email = email;
         this.password = password;
         this.phoneNumber = phoneNumber;
+        this.role = "BUYER";
     }
 
     public String getFirstName() {
@@ -83,5 +96,53 @@ public class UserDto {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public String getStoreName() {
+        return storeName;
+    }
+
+    public void setStoreName(String storeName) {
+        this.storeName = storeName;
+    }
+
+    public String getStoreDescription() {
+        return storeDescription;
+    }
+
+    public void setStoreDescription(String storeDescription) {
+        this.storeDescription = storeDescription;
     }
 }

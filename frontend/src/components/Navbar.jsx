@@ -32,6 +32,9 @@ import {
   Logout as LogoutIcon,
   Login as LoginIcon,
   Store as StoreIcon,
+  Dashboard as DashboardIcon,
+  People as PeopleIcon,
+  AdminPanelSettings as AdminIcon,
 } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
 import { motion } from 'framer-motion';
@@ -110,10 +113,20 @@ const Navbar = () => {
     }
   };
 
+  const getDashboardPath = () => {
+    if (!user) return '/dashboard';
+    switch (user.role) {
+      case 'SELLER': return '/dashboard/seller';
+      case 'ADMIN': return '/dashboard/admin';
+      default: return '/dashboard/buyer';
+    }
+  };
+
   const menuItems = [
     { text: 'Home', icon: <HomeIcon />, path: '/' },
     { text: 'Shop', icon: <StoreIcon />, path: '/shop' },
     { text: 'Orders', icon: <HistoryIcon />, path: '/orders', auth: true },
+    { text: 'Dashboard', icon: <DashboardIcon />, path: getDashboardPath(), auth: true },
   ];
 
   const drawer = (
@@ -147,10 +160,10 @@ const Navbar = () => {
             <ListItem>
               <ListItemIcon>
                 <Avatar sx={{ width: 32, height: 32 }}>
-                  {user?.name?.charAt(0).toUpperCase()}
+                  {user?.firstName?.charAt(0).toUpperCase()}
                 </Avatar>
               </ListItemIcon>
-              <ListItemText primary={user?.name} secondary={user?.email} />
+              <ListItemText primary={`${user?.firstName || ''} ${user?.lastName || ''}`} secondary={user?.email} />
             </ListItem>
             <ListItem button onClick={logout}>
               <ListItemIcon>
@@ -267,7 +280,7 @@ const Navbar = () => {
                 color="inherit"
               >
                 <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>
-                  {user?.name?.charAt(0).toUpperCase()}
+                  {user?.firstName?.charAt(0).toUpperCase()}
                 </Avatar>
               </IconButton>
               <Menu
@@ -277,6 +290,12 @@ const Navbar = () => {
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
               >
+                <MenuItem onClick={() => { navigate(getDashboardPath()); handleMenuClose(); }}>
+                  <ListItemIcon>
+                    <DashboardIcon fontSize="small" />
+                  </ListItemIcon>
+                  Dashboard
+                </MenuItem>
                 <MenuItem onClick={() => { navigate('/profile'); handleMenuClose(); }}>
                   <ListItemIcon>
                     <PersonIcon fontSize="small" />
